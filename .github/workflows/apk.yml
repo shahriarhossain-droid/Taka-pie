@@ -34,3 +34,5 @@ jobs:
         with:
           name: Kharachpati-APK
           path: app/build/outputs/apk/debug/*.apk
+          android:icon="@drawable/my_icon"
+android:roundIcon="@drawable/my_icon"

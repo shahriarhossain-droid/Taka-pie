@@ -629,7 +629,9 @@ const ICON_PATHS = {
   shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>',
   download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line>',
   upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line>',
-  'shopping-cart':'<circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>'
+  'shopping-cart':'<circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>',
+  fingerprint:'<path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"></path><path d="M5 19.5C5.5 18 6 15 6 12c0-.7.12-1.37.34-2"></path><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"></path><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"></path><path d="M8.65 22c.21-.66.45-1.32.57-2"></path><path d="M14 13.12c0 2.38 0 6.38-1 8.88"></path><path d="M2 16h.01"></path><path d="M21.8 16c.2-2 .131-5.354 0-6"></path><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"></path>',
+  'log-out':'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>'
 };
 function icon(name, size){ size = size || 20; return '<svg viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(ICON_PATHS[name]||'')+'</svg>'; }
 
@@ -961,6 +963,7 @@ function applyTheme(){
   const m = document.querySelector('meta[name="theme-color"]');
   if (m && isHex(tk.bg)) m.setAttribute('content', tk.bg);
   db.theme = ['light','liquid_glass_light','warm_sand','minimal_white','rose'].indexOf(tk.id) !== -1 ? 'light' : 'dark';
+  try { if (window.AndroidAuth && window.AndroidAuth.setDarkTheme) window.AndroidAuth.setDarkTheme(db.theme === 'dark'); } catch(e){}
 }
 function themeAccent(){ return (CURRENT_TOKENS || themeTokens()).accent; }
 if (window.matchMedia){
@@ -2196,18 +2199,98 @@ function askDeleteEventExpense(eventId, expId){
   });
 }
 
+/* ================= ANDROID AUTH BRIDGE (biometric lock & Firebase account) ================= */
+let nativeBioState = null;
+let nativeAccState = null;
+function refreshNativeAuthState(){
+  if (!window.AndroidAuth) return;
+  try {
+    nativeBioState = JSON.parse(window.AndroidAuth.getBiometricStatus() || 'null');
+    nativeAccState = JSON.parse(window.AndroidAuth.getAccountState() || 'null');
+  } catch(e){}
+}
+function syncNativeLang(){
+  try { if (window.AndroidAuth && window.AndroidAuth.setLanguage && db) window.AndroidAuth.setLanguage(db.language || 'bn'); } catch(e){}
+}
+function toggleBiometricLock(checked){
+  if (!window.AndroidAuth) return;
+  const st = nativeBioState || {};
+  if (checked && !st.supported){
+    toast(db.language==='en' ? (st.messageEn||'Biometrics unavailable') : (st.messageBn||'বায়োমেট্রিক পাওয়া যাচ্ছে না'), 'error');
+    renderApp();
+    return;
+  }
+  window.AndroidAuth.setBiometricEnabled(!!checked);
+}
+function openNativeSignIn(){ if (window.AndroidAuth && window.AndroidAuth.openSignIn) window.AndroidAuth.openSignIn(); }
+function askNativeSignOut(){
+  confirmAction(
+    L('Sign out?','সাইন-আউট করবেন?'),
+    L('Your local money records will stay safe on this phone. You can sign back in anytime.','আপনার সব লোকাল হিসাব এই ফোনেই নিরাপদ থাকবে। যেকোনো সময় আবার সাইন-ইন করতে পারবেন।'),
+    () => { if (window.AndroidAuth && window.AndroidAuth.signOut) window.AndroidAuth.signOut(); }
+  );
+}
+window.onAndroidAuthReady = function(){
+  syncNativeLang();
+  refreshNativeAuthState();
+  if (UI.screen === 'main' && UI.tab === 'profile') renderApp();
+};
+window.onAndroidBiometricChanged = function(status, msg, isError){
+  nativeBioState = status;
+  if (msg) toast(esc(msg), isError ? 'error' : 'success');
+  if (UI.screen === 'main' && UI.tab === 'profile') renderApp();
+};
+window.onAndroidAccountChanged = function(account, msg, isError){
+  nativeAccState = account;
+  if (msg) toast(esc(msg), isError ? 'error' : 'success');
+  if (UI.screen === 'main' && UI.tab === 'profile') renderApp();
+};
+function nativeAccountSub(){
+  if (!nativeAccState || !nativeAccState.signedIn) return L('Local Account','লোকাল অ্যাকাউন্ট')+' · Oniro';
+  const id = nativeAccState.email || nativeAccState.phone || nativeAccState.name || '';
+  const tag = nativeAccState.provider === 'google' ? 'Google' : (nativeAccState.provider === 'phone' ? L('Phone','মোবাইল') : L('Account','অ্যাকাউন্ট'));
+  return esc(id ? (tag+' · '+id) : tag);
+}
+function nativeAuthSettingsHTML(){
+  if (!window.AndroidAuth) return '';
+  if (!nativeBioState || !nativeAccState) refreshNativeAuthState();
+  const bio = nativeBioState || { supported:false, enabled:false, messageEn:'', messageBn:'' };
+  const acc = nativeAccState || { configured:false, signedIn:false };
+  const bioDesc = !bio.supported ? (db.language==='en' ? bio.messageEn : bio.messageBn) : L('Locks on start & after 30s away','অ্যাপ খুললে ও ৩০ সেকেন্ড পরে লক হবে');
+  const bioRow = '<div class="setting-row" onclick="toggleBiometricLock('+(!bio.enabled)+')">'+
+    '<span class="setting-icon">'+icon('fingerprint',18)+'</span>'+
+    '<span class="setting-label">'+L('Biometric App Lock','বায়োমেট্রিক অ্যাপ লক')+
+      (bioDesc ? '<div class="profile-sub" style="margin-top:2px;font-weight:500">'+esc(bioDesc)+'</div>' : '')+
+    '</span>'+
+    '<span class="setting-right" onclick="event.stopPropagation()">'+
+      '<label class="switch"><input type="checkbox" '+(bio.enabled?'checked':'')+' '+(!bio.supported&&!bio.enabled?'disabled':'')+' onchange="toggleBiometricLock(this.checked)"><span class="slider"></span></label>'+
+    '</span></div>';
+  let accRows = '';
+  if (acc.configured && acc.signedIn){
+    const label = acc.name ? (acc.email ? acc.name+' ('+acc.email+')' : (acc.phone ? acc.name+' ('+acc.phone+')' : acc.name)) : (acc.email || acc.phone || L('Signed in','সাইন-ইন করা আছে'));
+    accRows = settingRow('user', L('Signed-in Account','সাইন-ইন করা অ্যাকাউন্ট'), '<span class="row-val" style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(label)+'</span>', '')+
+      settingRow('log-out', L('Sign out','সাইন-আউট'), icon('chevron-right',18), 'askNativeSignOut()', 'danger');
+  } else if (acc.configured){
+    accRows = settingRow('user', L('Sign in (Google / Phone)','সাইন-ইন (Google / মোবাইল)'), icon('chevron-right',18), 'openNativeSignIn()');
+  } else {
+    accRows = settingRow('user', L('Account Login','অ্যাকাউন্ট লগইন'), '<span class="row-val">'+L('Not set up','সেটআপ করা নেই')+'</span>', '');
+  }
+  return bioRow + accRows;
+}
+
 /* ================= PROFILE & SETTINGS ================= */
 function settingRow(ic, label, right, onclick, cls){
   return '<div class="setting-row '+(cls||'')+'"'+(onclick ? ' onclick="'+onclick+'"' : '')+'>'+
     '<span class="setting-icon">'+icon(ic,18)+'</span><span class="setting-label">'+label+'</span><span class="setting-right">'+right+'</span></div>';
 }
 function profileHTML(){
+  if (window.AndroidAuth) refreshNativeAuthState();
   const tt = totals(allEntries());
   return '<div class="page-header"><span class="page-title">'+t('profile')+'</span></div>'+
     '<div class="profile-card card">'+
       '<div class="avatar">'+esc((db.name||'?').trim()[0].toUpperCase())+'</div>'+
       '<div class="profile-name">'+esc(db.name)+'</div>'+
-      '<div class="profile-sub">'+L('Local Account','লোকাল অ্যাকাউন্ট')+' · Oniro</div>'+
+      '<div class="profile-sub">'+nativeAccountSub()+'</div>'+
     '</div>'+
     '<div class="stat-grid three">'+
       '<div class="stat-card"><div class="stat-ic" style="color:var(--income);background:rgba(30,77,59,.12)">'+icon('arrow-down-left',16)+'</div><div class="stat-val pos">'+fmtAmount(tt.income)+'</div><div class="stat-label">'+t('totalIncome')+'</div></div>'+
@@ -2225,6 +2308,7 @@ function profileHTML(){
       settingRow('shield', t('privacy'), icon('chevron-right',18), 'openPrivacy()')+
       settingRow('info', t('about'), icon('chevron-right',18), 'openAbout()')+
       settingRow('key', t('changePin'), icon('chevron-right',18), 'openChangePIN()')+
+      nativeAuthSettingsHTML()+
       settingRow('rotate-ccw', t('resetData'), icon('chevron-right',18), 'askResetData()', 'danger')+
     '</div>';
 }
@@ -2795,7 +2879,7 @@ function openLanguagePicker(){
     return '<div class="modal-header"><span class="modal-title">'+t('selectLanguage')+'</span><button class="icon-btn sm" onclick="popModal()">'+icon('x',18)+'</button></div>'+rows;
   });
 }
-function setLanguage(l){ db.language = l; saveDB(); popModal(); renderApp(); }
+function setLanguage(l){ db.language = l; saveDB(); syncNativeLang(); popModal(); renderApp(); }
 function openDailyLimit(){
   pushModal(function(){
     return '<div class="modal-header"><span class="modal-title">'+t('setDailyLimit')+'</span><button class="icon-btn sm" onclick="popModal()">'+icon('x',18)+'</button></div>'+
@@ -2845,6 +2929,7 @@ function boot(){
   if (!db || !db.name || !db.pinHash){ db = freshDB(); UI.screen = 'setup'; }
   else { if (!db.ledger) db.ledger = []; if (!Array.isArray(db.events)) db.events = []; ensureAppearance(); (db.ledger||[]).forEach(l => { if (l.paidAmount == null) l.paidAmount = l.status==='settled' ? l.amount : 0; if (!Array.isArray(l.payments)) l.payments = []; }); if (db.dailyPocketLimit == null) db.dailyPocketLimit = 50; UI.screen = 'unlock'; }
   applyTheme();
+  syncNativeLang();
   renderApp();
 }
 boot();

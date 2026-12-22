@@ -29,10 +29,33 @@ jobs:
           fi
           mkdir -p ~/.android && cp debug.keystore ~/.android/
           if [ -f .env.example ] && [ ! -f .env ]; then cp .env.example .env; fi
+      - name: Print debug.keystore SHA-1 and SHA-256
+        run: |
+          echo "===== Copy these into Firebase Console ====="
+          SHA1=$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -m1 "SHA1:" | sed 's/.*SHA1:[[:space:]]*//')
+          SHA256=$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -m1 "SHA256:" | sed 's/.*SHA256:[[:space:]]*//')
+          echo "Package / applicationId: com.aistudio.kharachpati.xzmqk"
+          echo "SHA-1:   $SHA1"
+          echo "SHA-256: $SHA256"
+          echo "============================================"
+          if [ -f app/google-services.json ]; then
+            echo "Firebase config: FOUND (app/google-services.json)"
+          else
+            echo "Firebase config: MISSING (app builds normally, login is skipped)"
+          fi
+          {
+            echo "### Signing Fingerprints (for Firebase)"
+            echo "- **Package name (applicationId):** \`com.aistudio.kharachpati.xzmqk\`"
+            echo "- **SHA-1:** \`$SHA1\`"
+            echo "- **SHA-256:** \`$SHA256\`"
+            if [ -f app/google-services.json ]; then
+              echo "- **Firebase config:** Found (\`app/google-services.json\`)"
+            else
+              echo "- **Firebase config:** Missing (build succeeds; login screen skipped)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
       - run: gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: Kharachpati-APK
           path: app/build/outputs/apk/debug/*.apk
-          android:icon="@drawable/my_icon"
-android:roundIcon="@drawable/my_icon"

@@ -16,10 +16,14 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -117,6 +121,8 @@ class AndroidAuthBridge(
 
 class MainActivity : FragmentActivity() {
     private lateinit var webView: WebView
+    private lateinit var webViewContainer: FrameLayout
+    private lateinit var rootContainer: FrameLayout
     private lateinit var overlayComposeView: ComposeView
     private lateinit var authPrefs: AuthPreferences
     private lateinit var biometricLockManager: BiometricLockManager
@@ -250,6 +256,18 @@ class MainActivity : FragmentActivity() {
     fun syncDarkTheme(isDark: Boolean) {
         authPrefs.isDarkTheme = isDark
         authUiState.value = authUiState.value.copy(isDark = isDark)
+        applySystemBarAppearance(isDark)
+    }
+
+    private fun applySystemBarAppearance(isDark: Boolean) {
+        val bgColor = 0xFF161616.toInt()
+        if (::rootContainer.isInitialized) {
+            rootContainer.setBackgroundColor(bgColor)
+        }
+        window.decorView.setBackgroundColor(bgColor)
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.isAppearanceLightStatusBars = false
+        controller.isAppearanceLightNavigationBars = false
     }
 
     fun requestSetBiometricEnabled(enabled: Boolean) {
@@ -627,6 +645,7 @@ class MainActivity : FragmentActivity() {
     // ==================== Lifecycle ====================
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
         authPrefs = AuthPreferences(this)
@@ -691,6 +710,23 @@ class MainActivity : FragmentActivity() {
             loadUrl("file:///android_asset/index.html")
         }
 
+        webViewContainer = FrameLayout(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            addView(webView)
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(webViewContainer) { view, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime()
+            )
+            view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+
         overlayComposeView = ComposeView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -736,15 +772,17 @@ class MainActivity : FragmentActivity() {
             }
         }
 
-        val rootContainer = FrameLayout(this).apply {
+        rootContainer = FrameLayout(this).apply {
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            addView(webView)
+            addView(webViewContainer)
             addView(overlayComposeView)
         }
         setContentView(rootContainer)
+        applySystemBarAppearance(authPrefs.isDarkTheme)
+        ViewCompat.requestApplyInsets(webViewContainer)
 
         // Cold-start flow:
         // 1) If Firebase is configured and user is signed out, show login screen first.

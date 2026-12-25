@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#F6F5F0">
-<script>try{var _d=JSON.parse(localStorage.getItem('kharachpati_v4')||'null');var _t=_d&&_d.appearance&&_d.appearance.theme;var _bg={light:'#F7F8FA',dark:'#101114',amoled_black:'#000000',graphite:'#171717',liquid_glass_dark:'#0B1020',liquid_glass_light:'#F0F2F7',frosted_glass:'#11131F',ocean_blue:'#0B1625',forest_green:'#101B16',purple_night:'#151020',warm_sand:'#F5F0E8',minimal_white:'#FFFFFF',rose:'#F8F0F3'};if(_t==='system_default')_t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(_bg[_t]){document.documentElement.setAttribute('data-theme',_t);document.documentElement.style.background=_bg[_t];}}catch(e){}</script>
+<meta name="theme-color" content="#161616">
+<script>try{document.documentElement.setAttribute('data-theme','vivid_orange_dark');document.documentElement.style.background='#161616';}catch(e){}</script>
 <title>Kharachpati — খরচপাতি</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -12,28 +12,26 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
-  /* Warm Paper & Slate Ink — light-first. Legacy names kept as aliases:
-     --amber = caution, --teal = safe/forest, --coral = exceeded. */
-  --bg:#F6F5F0;--card:#FFFFFF;--surface2:#ECEAE2;
-  --border:#DCD9CE;--border-strong:#B8B3A4;
-  --text:#181A1F;--text-light:#575B66;--muted:#7C818E;
-  --primary:#1E4D3B;--primary-dark:#15382B;--on-primary:#FFFFFF;
-  --amber:#B45309;--amber-dark:#92400E;--teal:#1E4D3B;--coral:#B91C1C;
-  --expense:#B91C1C;--income:#1E4D3B;--ai:#575B66;
-  --shadow:none;--shadow-lg:0 10px 28px rgba(24,26,31,0.10);
-}
-html[data-theme="dark"]{
-  /* Dark slate mode (optional toggle) */
-  --bg:#16181D;--card:#1F2228;--surface2:#262A31;
-  --border:#333842;--border-strong:#4B515E;
-  --text:#F2F1EC;--text-light:#B7BBC4;--muted:#8A8F9B;
-  --primary:#2F6B4F;--primary-dark:#275A42;--on-primary:#FFFFFF;
-  --amber:#D97706;--amber-dark:#F59E0B;--teal:#4C9A76;--coral:#DC2626;
-  --expense:#E05252;--income:#4C9A76;--ai:#B7BBC4;
+  /* Permanent Brand Theme: Vivid Orange Dark */
+  --bg:#161616;--card:#273F4F;--surface2:#1E313E;
+  --border:#273F4F;--border-strong:#355266;
+  --text:#EFEEEA;--text-light:#B8B8B3;--muted:#B8B8B3;
+  --primary:#FE7743;--primary-dark:#E06030;--on-primary:#161616;
+  --amber:#FE7743;--amber-dark:#E06030;--teal:#55C98A;--coral:#E57373;
+  --expense:#E57373;--income:#55C98A;--ai:#B8B8B3;
   --shadow:none;--shadow-lg:0 10px 28px rgba(0,0,0,0.45);
 }
-body{font-family:'Inter','Hind Siliguri',system-ui,sans-serif;background:#ECEAE2;color:var(--text);line-height:1.5}
-html[data-theme="dark"] body{background:#101216}
+html[data-theme="dark"],html[data-theme="vivid_orange_dark"]{
+  --bg:#161616;--card:#273F4F;--surface2:#1E313E;
+  --border:#273F4F;--border-strong:#355266;
+  --text:#EFEEEA;--text-light:#B8B8B3;--muted:#B8B8B3;
+  --primary:#FE7743;--primary-dark:#E06030;--on-primary:#161616;
+  --amber:#FE7743;--amber-dark:#E06030;--teal:#55C98A;--coral:#E57373;
+  --expense:#E57373;--income:#55C98A;--ai:#B8B8B3;
+  --shadow:none;--shadow-lg:0 10px 28px rgba(0,0,0,0.45);
+}
+body{font-family:'Inter','Hind Siliguri',system-ui,sans-serif;background:#161616;color:var(--text);line-height:1.5}
+html[data-theme="dark"] body,html[data-theme="vivid_orange_dark"] body{background:#161616}
 #app{max-width:480px;margin:0 auto;min-height:100dvh;background:var(--bg);position:relative;box-shadow:0 0 40px rgba(0,0,0,.10)}
 .screen{min-height:100dvh}
 button{touch-action:manipulation}
@@ -810,7 +808,7 @@ const storage = {
   set(k,v){ try { localStorage.setItem(k,v); } catch(e){ this.mem[k]=v; } },
   remove(k){ try { localStorage.removeItem(k); } catch(e){ delete this.mem[k]; } }
 };
-function freshDB(){ return { name:'', pinHash:'', currency:'BDT', language:'bn', theme:'light', themeVersion:'warm-paper', appearance:{theme:'system_default',custom:{accent:'',bg:'',surface:'',text:''},radius:16,blur:18,transparency:88,fontScale:100,density:'comfortable',wallpaper:false}, dailyPocketLimit:50, months:{}, ledger:[], events:[] }; }
+function freshDB(){ return { name:'', pinHash:'', authMethod:'', currency:'BDT', language:'bn', theme:'light', themeVersion:'warm-paper', appearance:{theme:'system_default',custom:{accent:'',bg:'',surface:'',text:''},radius:16,blur:18,transparency:88,fontScale:100,density:'comfortable',wallpaper:false}, dailyPocketLimit:50, months:{}, ledger:[], events:[] }; }
 function loadDB(){ try { const raw = storage.get(DB_KEY); return raw ? JSON.parse(raw) : null; } catch(e){ return null; } }
 function saveDB(){ storage.set(DB_KEY, JSON.stringify(db)); }
 
@@ -940,30 +938,35 @@ function themeTokens(){
   return tk;
 }
 function applyTheme(){
-  const ap = ensureAppearance(), tk = themeTokens(); CURRENT_TOKENS = tk;
+  const tk = {
+    id:'vivid_orange_dark', material:'solid',
+    bg:'#161616', surface:'#273F4F', surface2:'#1E313E', border:'#273F4F',
+    text:'#EFEEEA', textLight:'#B8B8B3', accent:'#FE7743',
+    income:'#55C98A', expense:'#E57373', warning:'#FE7743'
+  };
+  CURRENT_TOKENS = tk;
   const root = document.documentElement, st = root.style;
   root.setAttribute('data-theme', tk.id);
   root.setAttribute('data-material', tk.material);
-  root.setAttribute('data-density', ap.density || 'comfortable');
-  const glassOn = tk.material === 'glass' || (+ap.transparency) < 96;
-  root.setAttribute('data-glass', glassOn ? 'on' : 'off');
-  const vars = { '--bg':tk.bg,'--card':tk.surface,'--surface2':tk.surface2,'--border':tk.border,
-    '--border-strong':isHex(tk.border)?hexMix(tk.border,tk.text,0.35):tk.border,
+  root.setAttribute('data-density', 'comfortable');
+  root.setAttribute('data-glass', 'off');
+  const vars = {
+    '--bg':tk.bg,'--card':tk.surface,'--surface2':tk.surface2,'--border':tk.border,
+    '--border-strong':'#355266',
     '--text':tk.text,'--text-light':tk.textLight,'--muted':tk.textLight,
-    '--primary':tk.accent,'--primary-dark':isHex(tk.accent)?hexMix(tk.accent,'#000000',0.18):tk.accent,
-    '--on-primary':onColor(tk.accent),'--accent-soft':hexA(tk.accent,0.12),
-    '--amber':tk.warning,'--amber-dark':tk.warning,'--teal':tk.income,'--coral':tk.expense,
+    '--primary':tk.accent,'--primary-dark':'#E06030',
+    '--on-primary':'#161616','--accent-soft':'rgba(254,119,67,0.14)',
+    '--amber':tk.warning,'--amber-dark':'#E06030','--teal':tk.income,'--coral':tk.expense,
     '--expense':tk.expense,'--income':tk.income,'--ai':tk.textLight,
-    '--radius':(+ap.radius||16)+'px','--blur':(+ap.blur||0)+'px',
-    '--fs':((+ap.fontScale||100)/100),
-    '--nav-bg':hexA(isHex(tk.surface)?tk.surface:'#FFFFFF', (+ap.transparency||88)/100),
-    '--glass-border':tk.material==='glass' ? tk.border : 'transparent' };
+    '--radius':'16px','--blur':'0px','--fs':'1',
+    '--nav-bg':'#161616','--glass-border':'transparent'
+  };
   Object.keys(vars).forEach(k => st.setProperty(k, vars[k]));
   st.background = tk.bg;
   const m = document.querySelector('meta[name="theme-color"]');
-  if (m && isHex(tk.bg)) m.setAttribute('content', tk.bg);
-  db.theme = ['light','liquid_glass_light','warm_sand','minimal_white','rose'].indexOf(tk.id) !== -1 ? 'light' : 'dark';
-  try { if (window.AndroidAuth && window.AndroidAuth.setDarkTheme) window.AndroidAuth.setDarkTheme(db.theme === 'dark'); } catch(e){}
+  if (m) m.setAttribute('content', tk.bg);
+  if (db) db.theme = 'dark';
+  try { if (window.AndroidAuth && window.AndroidAuth.setDarkTheme) window.AndroidAuth.setDarkTheme(true); } catch(e){}
 }
 function themeAccent(){ return (CURRENT_TOKENS || themeTokens()).accent; }
 if (window.matchMedia){
@@ -1069,6 +1072,8 @@ function confirmNo(){ UI.confirmFn = null; popModal(); }
 function renderApp(){
   const app = document.getElementById('app');
   if (UI.screen === 'setup') app.innerHTML = setupHTML();
+  else if (UI.screen === 'security_setup') app.innerHTML = securitySetupHTML();
+  else if (UI.screen === 'pin_setup') app.innerHTML = pinSetupHTML();
   else if (UI.screen === 'unlock') app.innerHTML = unlockHTML();
   else app.innerHTML = mainHTML();
   renderModalTop();
@@ -1079,29 +1084,138 @@ function renderApp(){
 function nav(tab){ if (tab === 'events') UI.eventId = null; UI.tab = tab; renderApp(); histPush({ tab:tab }); window.scrollTo(0,0); }
 function destroyCharts(){ Object.keys(charts).forEach(k => { try { charts[k].destroy(); } catch(e){} }); charts = {}; }
 
-/* ================= SETUP SCREEN ================= */
+/* ================= SETUP SCREEN (CREATE ACCOUNT) ================= */
 function setupHTML(){
   return '<div class="screen auth-screen"><div class="auth-card">'+
     '<div class="brand"><div class="brand-logo">'+icon('wallet',22)+'</div><div><div class="brand-name">'+t('appName')+'</div><div class="auth-purpose">'+t('tagline')+'</div></div></div>'+
-    '<div class="auth-rule"></div><p class="auth-sub">'+t('setupSub')+'</p>'+
-    '<div class="field"><label>'+t('yourName')+'</label><input id="setup-name" class="input" autocomplete="name" autofocus placeholder="'+t('namePlaceholder')+'" maxlength="30"></div>'+
-    '<div class="field"><label>'+t('createPin')+'</label><input id="setup-pin" class="input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••"></div>'+
-    '<div class="field"><label>'+t('confirmPin')+'</label><input id="setup-pin2" class="input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••"></div>'+
+    '<div class="auth-rule"></div><p class="auth-sub">'+L('Create your account to get started','শুরু করতে আপনার অ্যাকাউন্ট তৈরি করুন')+'</p>'+
+    '<div class="field"><label>'+t('yourName')+'</label><input id="setup-name" class="input" autocomplete="name" autofocus placeholder="'+t('namePlaceholder')+'" maxlength="30" value="'+esc(db && db.name ? db.name : '')+'"></div>'+
     '<div class="form-error" id="setup-error"></div>'+
-    '<button class="btn-primary" onclick="doSetup()">'+t('getStarted')+'</button>'+
+    '<button id="setup-submit-btn" class="btn-primary" onclick="doSetup()">'+L('Create Account','অ্যাকাউন্ট তৈরি করুন')+'</button>'+
   '</div></div>';
 }
 function doSetup(){
-  const name = document.getElementById('setup-name').value.trim();
-  const pin = document.getElementById('setup-pin').value.trim();
-  const pin2 = document.getElementById('setup-pin2').value.trim();
+  if (UI.setupBusy) return;
+  const nameEl = document.getElementById('setup-name');
   const err = document.getElementById('setup-error');
-  if (!name){ err.textContent = t('errName'); return; }
+  const btn = document.getElementById('setup-submit-btn');
+  const name = nameEl ? nameEl.value.trim() : '';
+  if (!name){ if (err) err.textContent = t('errName'); return; }
+  if (name.length < 2){ if (err) err.textContent = L('Name must be at least 2 characters','নাম কমপক্ষে ২ অক্ষরের হতে হবে'); return; }
+  UI.setupBusy = true;
+  if (btn) btn.disabled = true;
+  if (err) err.textContent = '';
+  try {
+    if (!db) db = freshDB();
+    db.name = name;
+    saveDB();
+    UI.securityError = '';
+    UI.screen = 'security_setup';
+    renderApp();
+    histPush({ security_setup:1 });
+    toast(L('Account created! Choose your security method.','অ্যাকাউন্ট তৈরি হয়েছে! আপনার নিরাপত্তা পদ্ধতি বেছে নিন।'));
+  } catch(e){
+    if (err) err.textContent = L('Could not save account. Please try again.','অ্যাকাউন্ট সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।');
+  } finally {
+    UI.setupBusy = false;
+    if (btn) btn.disabled = false;
+  }
+}
+
+/* ================= SECURITY METHOD SELECTION SCREEN ================= */
+function securitySetupHTML(){
+  if (window.AndroidAuth) refreshNativeAuthState();
+  const bio = nativeBioState || { supported:false, enabled:false, messageEn:'Biometric authentication is not available on this device.', messageBn:'এই ডিভাইসে বায়োমেট্রিক সুবিধা পাওয়া যাচ্ছে না।' };
+  const bioNote = !bio.supported ? '<div class="profile-sub" style="margin-top:6px;color:var(--expense)">'+esc(db.language==='en' ? bio.messageEn : bio.messageBn)+'</div>' : '';
+  return '<div class="screen auth-screen"><div class="auth-card">'+
+    '<div class="brand"><div class="brand-logo">'+icon('shield',22)+'</div><div><div class="brand-name">'+t('appName')+'</div><div class="auth-purpose">'+esc(db.name)+'</div></div></div>'+
+    '<div class="auth-rule"></div>'+
+    '<p class="auth-sub" style="font-weight:700;color:var(--text);font-size:16px;margin-bottom:14px">'+L('Choose Your Security Method','আপনার নিরাপত্তা পদ্ধতি বেছে নিন')+'</p>'+
+    '<div class="card" style="padding:14px;margin-bottom:12px;border:1.5px solid var(--border);cursor:pointer" onclick="chooseSecurityMethod(\'biometric\')">'+
+      '<div style="display:flex;align-items:center;gap:12px">'+
+        '<span class="setting-icon">'+icon('fingerprint',20)+'</span>'+
+        '<div style="flex:1">'+
+          '<div style="font-weight:700;font-size:14.5px">'+L('Biometric Authentication','বায়োমেট্রিক লক')+'</div>'+
+          '<div class="profile-sub" style="margin-top:2px">'+L('Unlock using fingerprint or supported device biometrics.','ফিঙ্গারপ্রিন্ট বা ফোনের বায়োমেট্রিক দিয়ে আনলক করুন।')+'</div>'+
+          bioNote+
+        '</div>'+
+      '</div>'+
+    '</div>'+
+    '<div class="card" style="padding:14px;margin-bottom:14px;border:1.5px solid var(--border);cursor:pointer" onclick="chooseSecurityMethod(\'pin\')">'+
+      '<div style="display:flex;align-items:center;gap:12px">'+
+        '<span class="setting-icon">'+icon('key',20)+'</span>'+
+        '<div style="flex:1">'+
+          '<div style="font-weight:700;font-size:14.5px">'+L('PIN Authentication','পিন (PIN) লক')+'</div>'+
+          '<div class="profile-sub" style="margin-top:2px">'+L('Protect your account using a personal 4-digit PIN.','আপনার নিজস্ব ৪ ডিজিটের পিন দিয়ে অ্যাকাউন্ট সুরক্ষিত রাখুন।')+'</div>'+
+        '</div>'+
+      '</div>'+
+    '</div>'+
+    '<div class="form-error center" id="sec-error">'+esc(UI.securityError||'')+'</div>'+
+    '<button class="btn-outline" style="border-color:var(--border);color:var(--text-light)" onclick="UI.screen=\'setup\';renderApp()">'+L('Back','পেছনে যান')+'</button>'+
+  '</div></div>';
+}
+function chooseSecurityMethod(method){
+  UI.securityError = '';
+  if (method === 'biometric'){
+    if (!window.AndroidAuth){
+      UI.securityError = L('Biometric authentication is only available in the Android app. Please choose PIN.','বায়োমেট্রিক লক শুধুমাত্র Android অ্যাপে কাজ করে। অনুগ্রহ করে পিন বেছে নিন।');
+      renderApp();
+      return;
+    }
+    refreshNativeAuthState();
+    const bio = nativeBioState || { supported:false, messageEn:'Biometric authentication is unavailable.', messageBn:'বায়োমেট্রিক পাওয়া যাচ্ছে না।' };
+    if (!bio.supported){
+      UI.securityError = db.language === 'en' ? bio.messageEn : bio.messageBn;
+      renderApp();
+      return;
+    }
+    if (bio.enabled){
+      db.authMethod = 'biometric';
+      db.pinHash = '';
+      saveDB();
+      UI.screen = 'main';
+      UI.tab = 'home';
+      renderApp();
+      histPush({ app:1 });
+      toast(L('Biometric authentication enabled!','বায়োমেট্রিক লক চালু হয়েছে!'));
+      return;
+    }
+    window.AndroidAuth.setBiometricEnabled(true);
+    return;
+  }
+  UI.screen = 'pin_setup';
+  renderApp();
+  histPush({ pin_setup:1 });
+}
+
+/* ================= PIN SETUP SCREEN ================= */
+function pinSetupHTML(){
+  return '<div class="screen auth-screen"><div class="auth-card">'+
+    '<div class="brand"><div class="brand-logo">'+icon('key',22)+'</div><div><div class="brand-name">'+t('appName')+'</div><div class="auth-purpose">'+esc(db.name)+'</div></div></div>'+
+    '<div class="auth-rule"></div><p class="auth-sub">'+L('Create a 4-digit PIN to protect your account','আপনার অ্যাকাউন্টের জন্য ৪ ডিজিটের পিন তৈরি করুন')+'</p>'+
+    '<div class="field"><label>'+t('createPin')+'</label><input id="setup-pin" class="input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••"></div>'+
+    '<div class="field"><label>'+t('confirmPin')+'</label><input id="setup-pin2" class="input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••"></div>'+
+    '<div class="form-error" id="pin-setup-error"></div>'+
+    '<button class="btn-primary" onclick="doPinSetup()">'+t('getStarted')+'</button>'+
+    '<button class="btn-outline" style="border-color:var(--border);color:var(--text-light)" onclick="UI.screen=\'security_setup\';renderApp()">'+L('Back','পেছনে যান')+'</button>'+
+  '</div></div>';
+}
+function doPinSetup(){
+  const pin = (document.getElementById('setup-pin').value || '').trim();
+  const pin2 = (document.getElementById('setup-pin2').value || '').trim();
+  const err = document.getElementById('pin-setup-error');
   if (!/^\d{4}$/.test(pin)){ err.textContent = t('errPinFormat'); return; }
   if (pin !== pin2){ err.textContent = t('errPinMatch'); return; }
-  db.name = name; db.pinHash = hashPIN(pin); saveDB();
+  db.pinHash = hashPIN(pin);
+  db.authMethod = 'pin';
+  saveDB();
+  try {
+    if (window.AndroidAuth && nativeBioState && nativeBioState.enabled){
+      window.AndroidAuth.setBiometricEnabled(false);
+    }
+  } catch(e){}
   UI.screen = 'main'; UI.tab = 'home'; renderApp(); histPush({ app:1 });
-  toast(L('Account created! Welcome, ','অ্যাকাউন্ট তৈরি হয়েছে! স্বাগতম, ')+name);
+  toast(L('Account secured with PIN! Welcome, ','পিন দিয়ে অ্যাকাউন্ট সুরক্ষিত হয়েছে! স্বাগতম, ')+db.name);
 }
 
 /* ================= UNLOCK SCREEN ================= */
@@ -2237,6 +2351,31 @@ window.onAndroidAuthReady = function(){
 };
 window.onAndroidBiometricChanged = function(status, msg, isError){
   nativeBioState = status;
+  if (UI.screen === 'security_setup'){
+    if (status && status.enabled){
+      db.authMethod = 'biometric';
+      db.pinHash = '';
+      saveDB();
+      UI.securityError = '';
+      UI.screen = 'main';
+      UI.tab = 'home';
+      renderApp();
+      histPush({ app:1 });
+      if (msg) toast(esc(msg), 'success');
+      return;
+    } else if (msg){
+      UI.securityError = msg;
+      renderApp();
+      return;
+    }
+  }
+  if (status && status.enabled && db){
+    db.authMethod = 'biometric';
+    saveDB();
+  } else if (status && !status.enabled && db && db.authMethod === 'biometric'){
+    db.authMethod = db.pinHash ? 'pin' : '';
+    saveDB();
+  }
   if (msg) toast(esc(msg), isError ? 'error' : 'success');
   if (UI.screen === 'main' && UI.tab === 'profile') renderApp();
 };
@@ -2299,7 +2438,6 @@ function profileHTML(){
     '</div>'+
     '<div class="settings-card card">'+
       '<div class="section-title">'+t('settings')+'</div>'+
-      settingRow('palette', t('appearance'), '<span class="row-val">'+esc((THEMES[ensureAppearance().theme]||{}).name||'')+'</span>'+icon('chevron-right',18), "nav('appearance')")+
       settingRow('zap', t('aiCoach'), icon('chevron-right',18), "nav('coach')")+
       settingRow('dollar-sign', t('currency'), '<span class="row-val">'+db.currency+'</span>'+icon('chevron-right',18), 'openCurrencyPicker()')+
       settingRow('globe', t('language'), '<span class="row-val">'+(db.language==='bn'?'বাংলা':'English')+'</span>'+icon('chevron-right',18), 'openLanguagePicker()')+
@@ -2894,9 +3032,10 @@ function saveDailyLimit(){
   db.dailyPocketLimit = v; saveDB(); popModal(); renderApp(); toast(t('limitUpdated'));
 }
 function openChangePIN(){
+  const hasPin = !!(db && db.pinHash);
   pushModal(function(){
-    return '<div class="modal-header"><span class="modal-title">'+t('changePin')+'</span><button class="icon-btn sm" onclick="popModal()">'+icon('x',18)+'</button></div>'+
-      '<div class="field"><label>'+t('currentPin')+'</label><input id="cp-old" class="input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••"></div>'+
+    return '<div class="modal-header"><span class="modal-title">'+(hasPin ? t('changePin') : L('Set 4-digit PIN','৪ ডিজিটের পিন সেট করুন'))+'</span><button class="icon-btn sm" onclick="popModal()">'+icon('x',18)+'</button></div>'+
+      (hasPin ? '<div class="field"><label>'+t('currentPin')+'</label><input id="cp-old" class="input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••"></div>' : '')+
       '<div class="field"><label>'+t('newPin')+'</label><input id="cp-new" class="input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••"></div>'+
       '<div class="field"><label>'+t('confirmNewPin')+'</label><input id="cp-new2" class="input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••"></div>'+
       '<div class="form-error" id="cp-error"></div>'+
@@ -2904,14 +3043,18 @@ function openChangePIN(){
   });
 }
 function saveChangePIN(){
-  const o = document.getElementById('cp-old').value.trim();
+  const hasPin = !!(db && db.pinHash);
+  const oldEl = document.getElementById('cp-old');
+  const o = oldEl ? oldEl.value.trim() : '';
   const n = document.getElementById('cp-new').value.trim();
   const n2 = document.getElementById('cp-new2').value.trim();
   const err = document.getElementById('cp-error');
-  if (hashPIN(o) !== db.pinHash){ err.textContent = t('wrongCurrentPin'); return; }
+  if (hasPin && hashPIN(o) !== db.pinHash){ err.textContent = t('wrongCurrentPin'); return; }
   if (!/^\d{4}$/.test(n)){ err.textContent = t('errPinFormat'); return; }
   if (n !== n2){ err.textContent = t('errPinMatch'); return; }
-  db.pinHash = hashPIN(n); saveDB(); popModal(); toast(t('pinChanged'));
+  db.pinHash = hashPIN(n);
+  if (!db.authMethod) db.authMethod = 'pin';
+  saveDB(); popModal(); renderApp(); toast(t('pinChanged'));
 }
 function askResetData(){
   confirmAction(t('resetConfirmTitle'), t('resetConfirmDesc'), () => {
@@ -2926,8 +3069,28 @@ function askResetData(){
 /* ================= BOOT ================= */
 function boot(){
   db = loadDB();
-  if (!db || !db.name || !db.pinHash){ db = freshDB(); UI.screen = 'setup'; }
-  else { if (!db.ledger) db.ledger = []; if (!Array.isArray(db.events)) db.events = []; ensureAppearance(); (db.ledger||[]).forEach(l => { if (l.paidAmount == null) l.paidAmount = l.status==='settled' ? l.amount : 0; if (!Array.isArray(l.payments)) l.payments = []; }); if (db.dailyPocketLimit == null) db.dailyPocketLimit = 50; UI.screen = 'unlock'; }
+  if (window.AndroidAuth) refreshNativeAuthState();
+  if (!db || !db.name){
+    db = freshDB();
+    UI.screen = 'setup';
+  } else {
+    if (!db.ledger) db.ledger = [];
+    if (!Array.isArray(db.events)) db.events = [];
+    ensureAppearance();
+    (db.ledger||[]).forEach(l => { if (l.paidAmount == null) l.paidAmount = l.status==='settled' ? l.amount : 0; if (!Array.isArray(l.payments)) l.payments = []; });
+    if (db.dailyPocketLimit == null) db.dailyPocketLimit = 50;
+    const nativeBioEnabled = !!(nativeBioState && nativeBioState.enabled);
+    if (db.authMethod === 'biometric' || (nativeBioEnabled && db.authMethod !== 'pin')){
+      db.authMethod = 'biometric';
+      UI.screen = 'main';
+      UI.tab = 'home';
+    } else if (db.pinHash){
+      if (!db.authMethod) db.authMethod = 'pin';
+      UI.screen = 'unlock';
+    } else {
+      UI.screen = 'security_setup';
+    }
+  }
   applyTheme();
   syncNativeLang();
   renderApp();

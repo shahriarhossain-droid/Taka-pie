@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Matches Kharachpati's exact Warm Paper & Slate Ink palette from index.html.
+ * Permanent Brand Theme: Vivid Orange Dark.
  */
 data class KharachpatiPalette(
     val bg: Color,
@@ -60,35 +60,26 @@ data class KharachpatiPalette(
     val text: Color,
     val textLight: Color,
     val primary: Color,
+    val onPrimary: Color,
     val expense: Color,
+    val success: Color,
     val infoBg: Color,
     val errorBg: Color
 )
 
-private val LightPalette = KharachpatiPalette(
-    bg = Color(0xFFF6F5F0),
-    card = Color(0xFFFFFFFF),
-    surface2 = Color(0xFFECEAE2),
-    border = Color(0xFFDCD9CE),
-    text = Color(0xFF181A1F),
-    textLight = Color(0xFF575B66),
-    primary = Color(0xFF1E4D3B),
-    expense = Color(0xFFB91C1C),
-    infoBg = Color(0xFFE7F0EC),
-    errorBg = Color(0xFFFAECEC)
-)
-
-private val DarkPalette = KharachpatiPalette(
-    bg = Color(0xFF16181D),
-    card = Color(0xFF1F2228),
-    surface2 = Color(0xFF262A31),
-    border = Color(0xFF333842),
-    text = Color(0xFFF2F1EC),
-    textLight = Color(0xFFB7BBC4),
-    primary = Color(0xFF2F6B4F),
-    expense = Color(0xFFE05252),
-    infoBg = Color(0xFF1D2C26),
-    errorBg = Color(0xFF2F1F21)
+private val VividOrangeDarkPalette = KharachpatiPalette(
+    bg = Color(0xFF161616),
+    card = Color(0xFF273F4F),
+    surface2 = Color(0xFF1E313E),
+    border = Color(0xFF273F4F),
+    text = Color(0xFFEFEEEA),
+    textLight = Color(0xFFB8B8B3),
+    primary = Color(0xFFFE7743),
+    onPrimary = Color(0xFF161616),
+    expense = Color(0xFFE57373),
+    success = Color(0xFF55C98A),
+    infoBg = Color(0xFF1E313E),
+    errorBg = Color(0xFF3A2024)
 )
 
 enum class OverlayMode {
@@ -100,7 +91,7 @@ enum class OverlayMode {
 data class AuthUiState(
     val mode: OverlayMode = OverlayMode.NONE,
     val lang: String = "bn",
-    val isDark: Boolean = false,
+    val isDark: Boolean = true,
     val lockError: String = "",
     val loginBusy: Boolean = false,
     val loginError: String = "",
@@ -125,7 +116,7 @@ fun AuthOverlayRoot(
     onBackToPhone: () -> Unit,
     onContinueWithoutAccount: () -> Unit
 ) {
-    val palette = if (state.isDark) DarkPalette else LightPalette
+    val palette = VividOrangeDarkPalette
     when (state.mode) {
         OverlayMode.NONE -> Unit
         OverlayMode.LOCK -> LockOverlayScreen(

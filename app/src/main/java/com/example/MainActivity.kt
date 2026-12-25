@@ -440,6 +440,119 @@ class MainActivity : FragmentActivity() {
         )
     }
 
+    private fun handleEmailLogin() {
+        if (authUiState.value.loginBusy) return
+        val lang = authUiState.value.lang
+        val email = authUiState.value.emailInput
+        val password = authUiState.value.passwordInput
+        authUiState.value = authUiState.value.copy(loginBusy = true, loginError = "", loginInfo = "")
+        lifecycleScope.launch {
+            when (val result = firebaseAuthManager.signInWithEmail(email, password)) {
+                is AuthResult.Success -> {
+                    val msg = if (result.firstBinding) {
+                        if (lang == "en") {
+                            "Signed in! Your existing local data is now linked to this account."
+                        } else {
+                            "সাইন-ইন সম্পন্ন! আপনার আগের লোকাল হিসাব এই অ্যাকাউন্টের সাথে যুক্ত হয়েছে।"
+                        }
+                    } else {
+                        if (lang == "en") "Signed in with email." else "ইমেইল দিয়ে সাইন-ইন সম্পন্ন হয়েছে।"
+                    }
+                    onLoginFinished(msg)
+                }
+
+                is AuthResult.Canceled -> {
+                    authUiState.value = authUiState.value.copy(
+                        loginBusy = false,
+                        loginInfo = result.message.pick(lang),
+                        loginError = ""
+                    )
+                }
+
+                is AuthResult.Error -> {
+                    authUiState.value = authUiState.value.copy(
+                        loginBusy = false,
+                        loginError = result.message.pick(lang),
+                        loginInfo = ""
+                    )
+                }
+            }
+        }
+    }
+
+    private fun handleEmailSignUp() {
+        if (authUiState.value.loginBusy) return
+        val lang = authUiState.value.lang
+        val st = authUiState.value
+        authUiState.value = st.copy(loginBusy = true, loginError = "", loginInfo = "")
+        lifecycleScope.launch {
+            when (val result = firebaseAuthManager.createAccountWithEmail(
+                fullName = st.nameInput,
+                email = st.emailInput,
+                password = st.passwordInput,
+                confirmPassword = st.confirmPasswordInput
+            )) {
+                is AuthResult.Success -> {
+                    val msg = if (lang == "en") {
+                        "Account created! Welcome to Kharachpati."
+                    } else {
+                        "অ্যাকাউন্ট তৈরি হয়েছে! খরচপাতিতে স্বাগতম।"
+                    }
+                    onLoginFinished(msg)
+                }
+
+                is AuthResult.Canceled -> {
+                    authUiState.value = authUiState.value.copy(
+                        loginBusy = false,
+                        loginInfo = result.message.pick(lang),
+                        loginError = ""
+                    )
+                }
+
+                is AuthResult.Error -> {
+                    authUiState.value = authUiState.value.copy(
+                        loginBusy = false,
+                        loginError = result.message.pick(lang),
+                        loginInfo = ""
+                    )
+                }
+            }
+        }
+    }
+
+    private fun handleForgotPassword() {
+        if (authUiState.value.loginBusy) return
+        val lang = authUiState.value.lang
+        val email = authUiState.value.emailInput
+        authUiState.value = authUiState.value.copy(loginBusy = true, loginError = "", loginInfo = "")
+        lifecycleScope.launch {
+            when (val result = firebaseAuthManager.sendPasswordReset(email)) {
+                is AuthResult.Success -> {
+                    authUiState.value = authUiState.value.copy(
+                        loginBusy = false,
+                        loginInfo = if (lang == "en") "Password reset email sent." else "পাসওয়ার্ড রিসেট ইমেইল পাঠানো হয়েছে।"
+                    )
+                }
+
+                is AuthResult.Canceled -> {
+                    authUiState.value = authUiState.value.copy(
+                        loginBusy = false,
+                        loginInfo = result.message.pick(lang),
+                        loginError = ""
+                    )
+                }
+
+                is AuthResult.Error -> {
+                    authUiState.value = authUiState.value.copy(
+                        loginBusy = false,
+                        loginError = result.message.pick(lang),
+                        loginInfo = ""
+                    )
+                }
+            }
+        }
+    }
+
     private fun handleGoogleSignIn() {
         if (authUiState.value.loginBusy) return
         val lang = authUiState.value.lang
@@ -741,6 +854,20 @@ class MainActivity : FragmentActivity() {
                         syncLanguage(next)
                     },
                     onRetryUnlock = { startBiometricUnlockPrompt() },
+                    onSelectLoginTab = { tab ->
+                        authUiState.value = authUiState.value.copy(
+                            loginTab = tab,
+                            loginError = "",
+                            loginInfo = ""
+                        )
+                    },
+                    onNameChange = { authUiState.value = authUiState.value.copy(nameInput = it) },
+                    onEmailChange = { authUiState.value = authUiState.value.copy(emailInput = it) },
+                    onPasswordChange = { authUiState.value = authUiState.value.copy(passwordInput = it) },
+                    onConfirmPasswordChange = { authUiState.value = authUiState.value.copy(confirmPasswordInput = it) },
+                    onEmailLogin = { handleEmailLogin() },
+                    onEmailSignUp = { handleEmailSignUp() },
+                    onForgotPassword = { handleForgotPassword() },
                     onGoogleSignIn = { handleGoogleSignIn() },
                     onPhoneChange = { authUiState.value = authUiState.value.copy(phoneInput = it) },
                     onOtpChange = { authUiState.value = authUiState.value.copy(otpInput = it) },

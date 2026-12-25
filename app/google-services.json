@@ -1,6 +1,7 @@
 {
   "project_info": {
     "project_number": "368731889595",
+    "firebase_url": "https://kharachpati-1d32c-default-rtdb.firebaseio.com",
     "project_id": "kharachpati-1d32c",
     "storage_bucket": "kharachpati-1d32c.firebasestorage.app"
   },
@@ -12,7 +13,12 @@
           "package_name": "com.aistudio.kharachpati.xzmqk"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "368731889595-6uoa23sv6fn68a76lk44ioj81sq2c3pg.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCIsdvm3EzkEEt2zAkPsEyHb2YbmEa_3t0"
@@ -20,7 +26,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "368731889595-6uoa23sv6fn68a76lk44ioj81sq2c3pg.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

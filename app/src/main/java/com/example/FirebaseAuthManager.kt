@@ -15,6 +15,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
@@ -23,6 +24,10 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.PhoneAuthCredential
 import com.google.firebase.auth.PhoneAuthOptions
 import com.google.firebase.auth.PhoneAuthProvider
+import com.google.firebase.auth.UserProfileChangeRequest
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
@@ -137,7 +142,8 @@ class FirebaseAuthManager(
         val provider = when {
             user.providerData.any { it.providerId == GoogleAuthProvider.PROVIDER_ID } -> "google"
             user.providerData.any { it.providerId == PhoneAuthProvider.PROVIDER_ID } -> "phone"
-            !user.email.isNullOrBlank() -> "google"
+            user.providerData.any { it.providerId == EmailAuthProvider.PROVIDER_ID } -> "email"
+            !user.email.isNullOrBlank() -> "email"
             !user.phoneNumber.isNullOrBlank() -> "phone"
             else -> ""
         }
@@ -159,6 +165,147 @@ class FirebaseAuthManager(
         val label = state.displayLabel().ifBlank { user.uid }
         val firstBinding = prefs.attachLocalDataIfFirstLogin(user.uid, label, state.provider)
         return state.copy(boundToLocalData = prefs.boundAccountUid == user.uid) to firstBinding
+    }
+
+    private suspend fun saveFirestoreProfileBestEffort(user: FirebaseUser, fullName: String) {
+        try {
+            val db = FirebaseFirestore.getInstance()
+            val data = hashMapOf(
+                "uid" to user.uid,
+                "fullName" to fullName.ifBlank { user.displayName.orEmpty() },
+                "email" to user.email.orEmpty(),
+                "updatedAt" to FieldValue.serverTimestamp(),
+                "createdAt" to FieldValue.serverTimestamp()
+            )
+            db.collection("users").document(user.uid).set(data, SetOptions.merge()).await()
+        } catch (_: Exception) {
+            // Firestore may not be enabled yet; never block login/sign-up.
+        }
+    }
+
+    private fun isValidEmail(email: String): Boolean {
+        return android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()
+    }
+
+    suspend fun createAccountWithEmail(
+        fullName: String,
+        email: String,
+        password: String,
+        confirmPassword: String
+    ): AuthResult {
+        val firebaseAuth = auth ?: return AuthResult.Error(
+            BilingualMessage(
+                "Firebase is not configured yet. Add app/google-services.json and rebuild.",
+                "Firebase এখনো সেটআপ করা হয়নি। app/google-services.json যোগ করে আবার বিল্ড করুন।"
+            )
+        )
+        val name = fullName.trim()
+        val mail = email.trim()
+        if (name.length < 2) {
+            return AuthResult.Error(
+                BilingualMessage("Please enter your full name.", "আপনার পুরো নাম লিখুন।")
+            )
+        }
+        if (!isValidEmail(mail)) {
+            return AuthResult.Error(
+                BilingualMessage("Please enter a valid email address.", "সঠিক ইমেইল ঠিকানা লিখুন।")
+            )
+        }
+        if (password.length < 6) {
+            return AuthResult.Error(
+                BilingualMessage(
+                    "Password must be at least 6 characters.",
+                    "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।"
+                )
+            )
+        }
+        if (password != confirmPassword) {
+            return AuthResult.Error(
+                BilingualMessage("Passwords do not match.", "পাসওয়ার্ড দুটি মেলেনি।")
+            )
+        }
+
+        return try {
+            val result = firebaseAuth.createUserWithEmailAndPassword(mail, password).await()
+            val user = result.user ?: return AuthResult.Error(
+                BilingualMessage(
+                    "Account created, but user profile could not be loaded.",
+                    "অ্যাকাউন্ট তৈরি হয়েছে, কিন্তু তথ্য লোড করা যায়নি।"
+                )
+            )
+            try {
+                val updates = UserProfileChangeRequest.Builder()
+                    .setDisplayName(name)
+                    .build()
+                user.updateProfile(updates).await()
+            } catch (_: Exception) {
+                // Non-fatal
+            }
+            saveFirestoreProfileBestEffort(user, name)
+            val (state, firstBinding) = finalizeSignIn(user)
+            AuthResult.Success(state.copy(name = state.name.ifBlank { name }), firstBinding)
+        } catch (e: Exception) {
+            AuthResult.Error(mapFirebaseException(e))
+        }
+    }
+
+    suspend fun signInWithEmail(email: String, password: String): AuthResult {
+        val firebaseAuth = auth ?: return AuthResult.Error(
+            BilingualMessage(
+                "Firebase is not configured yet. Add app/google-services.json and rebuild.",
+                "Firebase এখনো সেটআপ করা হয়নি। app/google-services.json যোগ করে আবার বিল্ড করুন।"
+            )
+        )
+        val mail = email.trim()
+        if (!isValidEmail(mail)) {
+            return AuthResult.Error(
+                BilingualMessage("Please enter a valid email address.", "সঠিক ইমেইল ঠিকানা লিখুন।")
+            )
+        }
+        if (password.isEmpty()) {
+            return AuthResult.Error(
+                BilingualMessage("Please enter your password.", "আপনার পাসওয়ার্ড লিখুন।")
+            )
+        }
+        return try {
+            val result = firebaseAuth.signInWithEmailAndPassword(mail, password).await()
+            val user = result.user ?: return AuthResult.Error(
+                BilingualMessage(
+                    "Sign-in completed without a user profile. Please try again.",
+                    "সাইন-ইন সম্পন্ন হলেও ব্যবহারকারীর তথ্য পাওয়া যায়নি। আবার চেষ্টা করুন।"
+                )
+            )
+            val (state, firstBinding) = finalizeSignIn(user)
+            AuthResult.Success(state, firstBinding)
+        } catch (e: Exception) {
+            AuthResult.Error(mapFirebaseException(e))
+        }
+    }
+
+    suspend fun sendPasswordReset(email: String): AuthResult {
+        val firebaseAuth = auth ?: return AuthResult.Error(
+            BilingualMessage(
+                "Firebase is not configured yet.",
+                "Firebase এখনো সেটআপ করা হয়নি।"
+            )
+        )
+        val mail = email.trim()
+        if (!isValidEmail(mail)) {
+            return AuthResult.Error(
+                BilingualMessage("Enter your email address first.", "আগে আপনার ইমেইল ঠিকানা লিখুন।")
+            )
+        }
+        return try {
+            firebaseAuth.sendPasswordResetEmail(mail).await()
+            AuthResult.Canceled(
+                BilingualMessage(
+                    "Password reset email sent to $mail. Check your inbox or spam folder.",
+                    "$mail ঠিকানায় পাসওয়ার্ড রিসেট ইমেইল পাঠানো হয়েছে। ইনবক্স বা স্প্যাম ফোল্ডার দেখুন।"
+                )
+            )
+        } catch (e: Exception) {
+            AuthResult.Error(mapFirebaseException(e))
+        }
     }
 
     suspend fun signInWithGoogle(activity: FragmentActivity): AuthResult {
@@ -482,6 +629,32 @@ class FirebaseAuthManager(
                 "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" -> BilingualMessage(
                     "An account already exists with this email using a different sign-in method.",
                     "এই ইমেইল দিয়ে আগে থেকেই অন্য একটি পদ্ধতিতে অ্যাকাউন্ট খোলা আছে।"
+                )
+
+                "ERROR_EMAIL_ALREADY_IN_USE" -> BilingualMessage(
+                    "An account already exists with this email address. Please sign in instead.",
+                    "এই ইমেইল দিয়ে আগেই একটি অ্যাকাউন্ট খোলা আছে। অনুগ্রহ করে লগইন করুন।"
+                )
+
+                "ERROR_WEAK_PASSWORD" -> BilingualMessage(
+                    "Password is too weak. Use at least 6 characters.",
+                    "পাসওয়ার্ডটি খুবই দুর্বল। কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।"
+                )
+
+                "ERROR_WRONG_PASSWORD",
+                "ERROR_INVALID_CREDENTIAL" -> BilingualMessage(
+                    "Incorrect email or password. Please check and try again.",
+                    "ইমেইল বা পাসওয়ার্ড সঠিক নয়। যাচাই করে আবার চেষ্টা করুন।"
+                )
+
+                "ERROR_USER_NOT_FOUND" -> BilingualMessage(
+                    "No account found with this email. Tap Create Account to register.",
+                    "এই ইমেইল দিয়ে কোনো অ্যাকাউন্ট পাওয়া যায়নি। নতুন অ্যাকাউন্ট তৈরি করুন।"
+                )
+
+                "ERROR_INVALID_EMAIL" -> BilingualMessage(
+                    "Please enter a valid email address.",
+                    "সঠিক ইমেইল ঠিকানা লিখুন।"
                 )
 
                 else -> {
